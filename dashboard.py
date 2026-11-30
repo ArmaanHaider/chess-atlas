@@ -2,13 +2,18 @@ import sqlite3
 import pandas as pd
 import streamlit as st
 import calendar
-from datetime import date, datetime
+from datetime import date
 
 #Creating dashboard using streamlit
 st.set_page_config(page_title="Chess Tournaments Dashboard", layout="wide")
 st.title("Chess Tournaments Dashboard")
 
 df=pd.read_sql("SELECT * FROM tournaments", con=sqlite3.connect("chess_tournaments.db")) # reading data from database
+conn = sqlite3.connect("chess_tournaments.db")
+
+#Creating a favourites table if it doesn't exist with columns url and name, where url is the primary key
+conn.execute('CREATE TABLE IF NOT EXISTS favourites (url TEXT PRIMARY KEY, name TEXT)')
+conn.commit()
 
 # Load additional tournament details
 details = pd.read_csv("tournament_details.csv")
@@ -16,10 +21,17 @@ details = pd.read_csv("tournament_details.csv")
 # Load tournament dates and calendar information
 calendar_df = pd.read_csv("chess_tournaments.csv")
 
-tab1, tab2 = st.tabs([
-    "🔍 Tournament Search",
-    "📅 Tournament Calendar"
-]) #creating 2 tabs in the dashboard for searching tournaments and viewing the tournament calendar
+def add_favourite(url,name):
+    conn.execute("INSERT OR IGNORE INTO favourites (url, name) VALUES (?, ?)", (url, name)) #Adding a tournament to favourites table if it doesn't already exist
+    conn.commit()
+
+def remove_favourite(url):
+    conn.execute("DELETE FROM favourites WHERE url = ?", (url,)) #Removing a tournament from favourites table
+    conn.commit()
+
+def get_favourites():
+    return pd.read_sql("SELECT * FROM favourites", con=conn) #Getting all the tournaments from favourites table
+
 
 def tournament_calendar(data):
 
@@ -104,6 +116,11 @@ def tournament_calendar(data):
                 if current_date == today:
                     st.caption("Today")
 
+tab1, tab2, tab3 = st.tabs([
+    "🔍 Tournament Search",
+    "📅 Tournament Calendar",
+    "⭐ Favourite Tournaments"
+]) #creating 3 tabs in the dashboard for searching tournaments, viewing the tournament calendar and adding favourites
 
 with tab1:
     col1, col2= st.columns(2) # dividing dashboard into 2 equally spaced columns
@@ -174,6 +191,66 @@ with tab1:
             },
             use_container_width=True
         )
+    st.divider()
+
+    #Favourite tournament section
+    st.subheader("⭐ Favourite Tournaments")
+
+    favourites = get_favourites()
+
+    #Get URLs of tournaments already saved
+    favourite_urls = set(favourites["url"].dropna().tolist())
+
+    for index, row in filtered_df.iterrows():
+        url = row["url"]
+        name = row["name"]
+
+        if pd.isna(url) or not str(url).strip():
+            continue
+
+        col1, col2 = st.columns([5, 1])
+
+        with col1:
+            st.write(f"♟ **{name}**")
+
+        with col2:
+            if url in favourite_urls:
+                if st.button("★ Saved", key=f"saved_{index}"):
+                    remove_favourite(url)
+                    st.rerun()
+
+            else:
+                if st.button("☆ Add", key=f"add_{index}"):
+                    add_favourite(url, name)
+                    st.success(f"{name} added to favourites!")
+                    st.rerun()
+
 
 with tab2:
     tournament_calendar(calendar_df)
+
+with tab3:
+    st.header("⭐ My Favourite Tournaments")
+    favourites = get_favourites()
+    if favourites.empty:
+        st.info("You haven't added any favourite tournaments yet.") #Check if user has added any favourites
+
+    else:
+        st.write(f"You have saved {len(favourites)} favourite tournaments.")
+
+        for index, row in favourites.iterrows():
+
+            with st.container(border=True):
+                st.write(f"**{row['name']}**")
+                st.markdown(f"[Open Tournament]({row['url']})")
+
+                if st.button(
+                    "Remove Favourite",
+                    key=f"delete_favourite_{index}"
+                ):
+
+                    remove_favourite(row["url"])
+                    st.rerun()
+
+conn.close()
+
