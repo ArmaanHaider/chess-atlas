@@ -116,11 +116,12 @@ def tournament_calendar(data):
                 if current_date == today:
                     st.caption("Today")
 
-tab1, tab2, tab3 = st.tabs([
+tab1, tab2, tab3, tab4 = st.tabs([
     "🔍 Tournament Search",
     "📅 Tournament Calendar",
-    "⭐ Favourite Tournaments"
-]) #creating 3 tabs in the dashboard for searching tournaments, viewing the tournament calendar and adding favourites
+    "⭐ Favourite Tournaments",
+    "⚖️ Compare Tournaments"
+]) #creating 4 tabs in the dashboard for searching tournaments, viewing the tournament calendar, adding favourites and comparing tournaments
 
 with tab1:
     col1, col2= st.columns(2) # dividing dashboard into 2 equally spaced columns
@@ -251,6 +252,35 @@ with tab3:
 
                     remove_favourite(row["url"])
                     st.rerun()
+
+with tab4:
+    st.header("⚖️ Compare Tournaments")
+    st.write("Selct tournaments to compare their details")
+    tournament_names = df["name"].dropna().unique().tolist() # Getting anmes of all tournaments
+    selected_tournaments= st.multiselect("Select Tournaments to compare", tournament_names) #Creating a multiselect box for selecting tournaments to compare
+    if len(selected_tournaments) >= 2:
+        comparison_df = df[df["name"].isin(selected_tournaments)].copy() #Filtering the dataframe to only include selected tournaments
+
+        comparison_columns= ["name", "city", "prov", "start", "end", "type", "url"] #Selecting columns to display in comparison table
+        comparison_df = comparison_df[comparison_columns]
+
+        #convert dates to proper format for better comparison
+        for col in ["start", "end"]:
+            if col in comparison_df.columns:
+                comparison_df[col] = pd.to_datetime(
+                    comparison_df[col],
+                    errors="coerce"
+                )
+
+        st.subheader("Comparison Results")
+        st.dataframe(
+            comparison_df,
+            use_container_width=True
+        )
+
+    else:
+
+        st.info("Please select at least two tournaments to compare.")
 
 conn.close()
 
