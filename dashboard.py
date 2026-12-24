@@ -117,11 +117,11 @@ def tournament_calendar(data):
                     st.caption("Today")
 
 tab1, tab2, tab3, tab4 = st.tabs([
-    "🔍 Tournament Search",
-    "📅 Tournament Calendar",
-    "⭐ Favourite Tournaments",
-    "⚖️ Compare Tournaments"
-]) #creating 4 tabs in the dashboard for searching tournaments, viewing the tournament calendar, adding favourites and comparing tournaments
+    "Tournament Search",
+    "Tournament Calendar",
+    "Favourite Tournaments",
+    "Compare Tournaments"
+]) #creating 4 tabs in the dashboard
 
 with tab1:
     col1, col2= st.columns(2) # dividing dashboard into 2 equally spaced columns
@@ -164,8 +164,8 @@ with tab1:
     #Date status filtering 
     today = pd.Timestamp.today().normalize()
 
-    filtered_df["start"] = pd.to_datetime(filtered_df["start"], errors="coerce")
-    filtered_df["end"] = pd.to_datetime(filtered_df["end"], errors="coerce")
+    filtered_df["start"] = pd.to_datetime(filtered_df["start"], errors="coerce").dt.date #converts anything which cannot be converted to NaN
+    filtered_df["end"] = pd.to_datetime(filtered_df["end"], errors="coerce").dt.date
 
     if selected_status == "Upcoming":
         filtered_df = filtered_df[filtered_df["start"] > today]
@@ -195,7 +195,7 @@ with tab1:
     st.divider()
 
     #Favourite tournament section
-    st.subheader("⭐ Favourite Tournaments")
+    st.subheader("Favourite Tournaments")
 
     favourites = get_favourites()
 
@@ -231,7 +231,7 @@ with tab2:
     tournament_calendar(calendar_df)
 
 with tab3:
-    st.header("⭐ My Favourite Tournaments")
+    st.header("My Favourite Tournaments")
     favourites = get_favourites()
     if favourites.empty:
         st.info("You haven't added any favourite tournaments yet.") #Check if user has added any favourites
@@ -254,9 +254,9 @@ with tab3:
                     st.rerun()
 
 with tab4:
-    st.header("⚖️ Compare Tournaments")
+    st.header("Compare Tournaments")
     st.write("Selct tournaments to compare their details")
-    tournament_names = df["name"].dropna().unique().tolist() # Getting anmes of all tournaments
+    tournament_names = df["name"].dropna().unique().tolist() # Getting names of all tournaments
     selected_tournaments= st.multiselect("Select Tournaments to compare", tournament_names) #Creating a multiselect box for selecting tournaments to compare
     if len(selected_tournaments) >= 2:
         comparison_df = df[df["name"].isin(selected_tournaments)].copy() #Filtering the dataframe to only include selected tournaments
@@ -267,10 +267,7 @@ with tab4:
         #convert dates to proper format for better comparison
         for col in ["start", "end"]:
             if col in comparison_df.columns:
-                comparison_df[col] = pd.to_datetime(
-                    comparison_df[col],
-                    errors="coerce"
-                )
+                comparison_df[col] = pd.to_datetime(comparison_df[col],errors="coerce").dt.date
 
         st.subheader("Comparison Results")
         st.dataframe(
