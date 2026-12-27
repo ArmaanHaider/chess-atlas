@@ -144,9 +144,6 @@ with tab1:
         types = ["All"] + sorted(df["type"].dropna().unique().tolist())
         selected_type = st.selectbox("Tournament Type", types)
 
-    status_options = ["All", "Upcoming", "Ongoing", "Completed"]
-    selected_status = st.selectbox("Tournament Status", status_options) #Date status filter
-
     filtered_df = df.copy()
 
     if search_name:
@@ -162,19 +159,30 @@ with tab1:
         filtered_df = filtered_df[filtered_df["type"] == selected_type] #Simultaneously filter with many filters
 
     #Date status filtering 
-    today = pd.Timestamp.today().normalize()
+    st.subheader("📅 Filter by Dates")
 
-    filtered_df["start"] = pd.to_datetime(filtered_df["start"], errors="coerce").dt.date #converts anything which cannot be converted to NaN
-    filtered_df["end"] = pd.to_datetime(filtered_df["end"], errors="coerce").dt.date
+    col1, col2 = st.columns(2)
 
-    if selected_status == "Upcoming":
-        filtered_df = filtered_df[filtered_df["start"] > today]
+    with col1:
+        start_date = st.date_input("From Date",value=None,key="filter_start")
 
-    elif selected_status == "Ongoing":
-        filtered_df = filtered_df[(filtered_df["start"] <= today) &(filtered_df["end"] >= today)]
+    with col2:
+        end_date = st.date_input("To Date",value=None,key="filter_end")
 
-    elif selected_status == "Completed":
-        filtered_df = filtered_df[filtered_df["end"] < today] 
+    filtered_df["start"] = pd.to_datetime(filtered_df["start"], errors="coerce").dt.normalize() #converts anything which cannot be converted to NaN
+    filtered_df["end"] = pd.to_datetime(filtered_df["end"], errors="coerce").dt.normalize()
+
+    if start_date and end_date:
+        if start_date > end_date:
+            st.error("The From Date cannot be after the To Date.")
+        else:
+            filtered_df = filtered_df[(filtered_df["start"].dt.date <= end_date) & (filtered_df["end"].dt.date >= start_date)]
+
+    elif start_date:
+        filtered_df = filtered_df[filtered_df["end"].dt.date >= start_date]
+
+    elif end_date:
+        filtered_df = filtered_df[filtered_df["start"].dt.date <= end_date]
 
     st.subheader(f"Search Results ({len(filtered_df)} tournaments)")
 
