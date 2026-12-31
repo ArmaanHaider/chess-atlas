@@ -261,7 +261,6 @@ with tab3:
                     remove_favourite(row["url"])
                     st.rerun()
 
-
 with tab4:
     st.header("Compare Tournaments")
     st.write("Selct tournaments to compare their details")
@@ -276,13 +275,10 @@ with tab4:
         #convert dates to proper format for better comparison
         for col in ["start", "end"]:
             if col in comparison_df.columns:
-                comparison_df[col] = pd.to_datetime(comparison_df[col],errors="coerce").dt.date
+                comparison_df[col] = pd.to_datetime(comparison_df[col]).dt.date
 
         st.subheader("Comparison Results")
-        st.dataframe(
-            comparison_df,
-            use_container_width=True
-        )
+        st.dataframe(comparison_df,use_container_width=True)
 
     else:
 
