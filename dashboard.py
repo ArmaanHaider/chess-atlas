@@ -261,6 +261,7 @@ with tab3:
                     remove_favourite(row["url"])
                     st.rerun()
 
+
 with tab4:
     st.header("Compare Tournaments")
     st.write("Selct tournaments to compare their details")
